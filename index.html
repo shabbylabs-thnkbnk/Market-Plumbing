@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Market plumbing</title>
+<meta name="claude:search" content="An interactive map of how the US financial system connects. Move six levers, including the overnight rate, Fed bond buying, Treasury borrowing and foreign demand, and pipes carry the pressure to yields, the dollar, stocks, homes, gold, spending and prices. Tap any box to see what pushes it. Deep green with lime and coral. A macro simulator, cause-and-effect diagram and guessing drill with made-up numbers.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1412);--ink:light-dark(#10231f,#e8f1ee);--rule:light-dark(#c9d6d2,#2b403b);--deep:light-dark(#00463c,#003029);--mut:light-dark(#48615b,#9dbab3);--lime:#d9f2a6;--coral:#ff8a76;--soft:#a9cbc3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(16px,4vw)}.in{max-width:1180px;margin:auto}
+.go{background:var(--deep);color:#fff}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,44px)}h2{font-size:clamp(25px,3.6vw,34px)}h3{font-size:20px}
+p{margin:8px 0 0;max-width:68ch}a{color:inherit}
+button{font:600 15px/1.25 Inter,sans-serif;min-height:44px;padding:8px 14px;border:1.5px solid var(--soft);border-radius:8px;background:none;color:inherit;cursor:pointer;text-align:left}
+button[aria-pressed=true],button.main{background:#fff;color:#00352d;border-color:#fff}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.lev{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px 22px;margin-top:20px;border-top:1px solid #ffffff38;padding-top:14px}
+.lev label{display:block;font-weight:600;font-size:15px}
+.lev output{display:block;font-size:14px;color:var(--soft)}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:#fff}
+#map{margin-top:14px}svg{display:block;width:100%}
+#map text{font:600 14px Inter,sans-serif;text-anchor:middle}
+#map .nd{cursor:pointer;outline:none}#map .nd:focus-visible rect{stroke:#fff;stroke-width:3}
+.fl{stroke-linecap:round;animation:f 1.1s linear infinite}@keyframes f{to{stroke-dashoffset:-28}}
+@media(prefers-reduced-motion:reduce){.fl{animation:none}}
+.key{font-size:14px;color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(22px,4vw,52px);margin-top:22px;border-top:1px solid #ffffff38;padding-top:20px}
+@media(max-width:680px){.two,.q{grid-template-columns:minmax(0,1fr)!important}}
+ul{list-style:none;margin:10px 0 0;padding:0}
+.why li{border-top:1px solid #ffffff2e;padding:9px 0}.why b{display:block}
+.up{color:var(--lime)}.dn{color:var(--coral)}
+.q{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px;margin-top:20px}
+.q>div{border-top:2px solid var(--ink);padding-top:12px}.q li{padding:7px 0;border-top:1px solid var(--rule)}.q li:first-child{border:0}
+.q b{font-weight:600}.note{color:var(--mut)}
+</style><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#042e28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Plumbing">
+</head><body>
+<section class="band go"><div class="in">
+<h1>Market plumbing</h1>
+<p>Move one lever, or several at once, and follow the pressure down the pipes. Tap any box to see everything pushing on it.</p>
+<div class="row" id="pre"></div>
+<div class="lev" id="lev"></div>
+<div class="row" id="act"></div>
+<div id="map"></div>
+<p class="key">Lime pushes up, coral pushes down. A thicker pipe pushes harder. Pipes with a pale casing carry actual dollars; the rest carry pressure only.</p>
+<div class="two"><div id="why" aria-live="polite"></div><div id="cur"></div></div>
+</div></section>
+<section class="band"><div class="in">
+<h2>Reason it through</h2><p class="note">Your four questions, answered for the levers you set.</p>
+<div class="q" id="q"></div>
+<h2 style="margin-top:40px">What this map leaves out</h2>
+<p>It shows direction, not size or timing. The weights and rates are made up. Real markets move on what was already expected, so the same event can land differently. The loosest link is from the overnight rate to long yields: a hike that people believe will beat inflation can pull long yields down.</p>
+<p>It's for learning how the parts connect, not for making trades.</p>
+
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i);
+const V={
+rate:{n:"Overnight rate",at:"fed",sh:"Rate",o:["Cut hard","Cut","Hold","Raise","Raise hard"]},
+qe:{n:"Fed's bond pile",at:"fed",sh:"Bonds",o:["Shrink hard (QT)","Shrink (QT)","No change","Grow (QE)","Grow hard (QE)"]},
+bor:{n:"Treasury borrowing",at:"tre",sh:"Borrow",o:["Much less","Less","No change","More","Much more"]},
+fo:{n:"Foreign bond buying",at:"wor",sh:"Buying",o:["Selling fast","Pulling back","Steady","Buying more","Piling in"]},
+inf:{n:"Inflation worries",at:"inv",sh:"Inflation",o:["Fading fast","Fading","Steady","Rising","Rising fast"]},
+mood:{n:"Investor mood",at:"inv",sh:"Mood",o:["Panic","Nervous","Neutral","Confident","Euphoric"]}};
+const G=[["fed","tre","wor","inv"],["res","short","long","usd"],["lend","stock","home","gold"],["spend","price","bill","gap"]];
+const N={fed:["The Fed"],tre:["Treasury"],wor:["Foreign","buyers"],inv:["Investors"],
+res:["Bank","reserves"],short:["Short","yields"],long:["Long","yields"],usd:["The","dollar"],
+lend:["Bank","lending"],stock:["Stocks"],home:["Home","prices"],gold:["Gold"],
+spend:["Spending","and jobs"],price:["Everyday","prices"],bill:["Interest","bill"],gap:["Wealth","gap"]};
+const D={res:"The money in banks' wallets at the Fed.",short:"What the government pays to borrow for up to about two years.",long:"What it pays to borrow for ten years or more. Bond prices move the opposite way.",usd:"The dollar's value against other currencies.",lend:"New loans, which create new deposits.",stock:"What a share of future profits is worth today.",home:"Driven mostly by mortgage rates and access to loans.",gold:"Pays no interest, so it competes with yields.",spend:"What people, firms and the government buy.",price:"What groceries, rent and services cost.",bill:"What the government pays on its debt.",gap:"Owners pulling away from earners."};
+const order=["res","short","long","usd","lend","home","spend","stock","gold","price","bill","gap"];
+const E=[
+["rate","short",1,"Short yields sit right on top of the overnight rate."],
+["rate","long",.35,"Long yields partly reflect where people expect the overnight rate to go. This link is loose."],
+["qe","res",1,"The Fed pays for bonds with new reserves. When its pile shrinks, reserves are cancelled.",1],
+["qe","long",-.5,"When the Fed buys, bond prices rise and yields fall. When it steps back, others must absorb those bonds."],
+["bor","long",.5,"More bonds for sale need more buyers, and a higher yield is what brings them in."],
+["bor","spend",.4,"Borrowed dollars go straight out to workers, suppliers and benefit checks.",1],
+["bor","bill",.4,"More debt means more interest to pay."],
+["fo","long",-.5,"More buyers push bond prices up and yields down. When they leave, the reverse.",1],
+["fo","usd",.5,"Foreigners need dollars to buy US bonds. When they sell, they often swap dollars back."],
+["inf","short",.15,"People start to expect a higher overnight rate."],
+["inf","long",.6,"Lenders want a higher yield to make up for dollars that will buy less."],
+["inf","usd",-.2,"A currency losing buying power is less attractive to hold."],
+["inf","gold",.4,"Some people use gold to protect buying power."],
+["inf","price",.3,"Firms and workers who expect higher prices ask for more."],
+["mood","long",.3,"Fear sends people into safe bonds, which lowers yields. Confidence pulls them back out."],
+["mood","usd",-.2,"In a scare, the world tends to run to dollars."],
+["mood","lend",.5,"Banks lend freely when they feel safe and pull back when they don't."],
+["mood","stock",.7,"Confident buyers pay more for the same profits. Nervous ones pay less."],
+["mood","gold",-.3,"Gold tends to draw people in a scare."],
+["short","lend",-.5,"Loan rates follow short yields, so borrowing gets dearer or cheaper with them."],
+["short","usd",.5,"Higher short yields pay more for holding dollars."],
+["short","bill",.3,"Short-term debt is renewed often, so this hits the bill fast."],
+["res","lend",.2,"Banks with fuller wallets feel freer to lend. The main limit is still their capital."],
+["res","stock",.25,"People who sold bonds have cash, and many look for something that pays more."],
+["res","usd",-.2,"More dollars around makes each a little less scarce."],
+["long","lend",-.2,"Long loans get dearer, so fewer people want them."],
+["long","stock",-.5,"Future profits are worth less today when safe bonds pay more. Growth stocks feel it most."],
+["long","home",-.6,"Mortgage rates follow long yields."],
+["long","gold",-.3,"Gold pays nothing, so higher yields make it costlier to hold."],
+["long","bill",.4,"New long-term debt is sold at the new yield."],
+["usd","gold",-.4,"Gold is priced in dollars, so a stronger dollar usually weighs on it."],
+["usd","price",-.25,"A stronger dollar makes imports cheaper."],
+["lend","home",.4,"Easier mortgages mean more buyers.",1],
+["lend","spend",.5,"Each new loan creates new money, and people borrow to spend it.",1],
+["home","spend",.15,"People feel richer or poorer with their home's value."],
+["spend","stock",.25,"More spending means more profits."],
+["spend","price",.5,"More money chasing the same goods pushes prices up."],
+["stock","gap",.6,"Stocks are held mostly by people who already have wealth."],
+["home","gap",.3,"Homeowners gain and renters don't."],
+["price","gap",.2,"Wages often trail prices, which hurts earners most."]];
+const P=[["Fed raises rates",{rate:1}],["Fed cuts rates",{rate:-1}],["QT, rate on hold",{qe:-1}],["Treasury borrows more",{bor:1}],["Fed cuts, inflation worries rise",{rate:-1,inf:2}],["Borrowing up while the Fed runs QT",{bor:1,qe:-1}],["Foreigners sell",{fo:-2}],["Panic, with Fed rescue",{mood:-2,rate:-1,qe:1}]];
+const zero={rate:0,qe:0,bor:0,fo:0,inf:0,mood:0};
+let z={v:{...zero,rate:1},s:"long",g:false,done:false,a:{}};
+const isL=k=>k in V;
+function calc(v){const x={...v},c={};for(const n of order){c[n]=E.filter(e=>e[1]==n).map(e=>({e,p:e[2]*x[e[0]]})).filter(o=>Math.abs(o.p)>.015).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p));x[n]=c[n].reduce((s,o)=>s+o.p,0)}return{x,c}}
+function st(n,r){const v=r.x[n],t=r.c[n].reduce((s,o)=>s+Math.abs(o.p),0),a=Math.abs(v);
+ if(t>.25&&a<.25*t)return{k:"eq",t:"torn",l:"Pulled both ways, close to even"};
+ if(a<.05)return{k:"eq",t:"same",l:"Little or no change"};
+ const z=a>.8?"a lot":a>.2?"":"a bit";return{k:v>0?"up":"dn",t:(v>0?"▲ ":"▼ ")+(z||(v>0?"up":"down")),l:(v>0?"Up":"Down")+(z?" "+z:"")}}
+const hid=()=>z.g&&!z.done;
+function map(r){
+ const W=Math.max(300,$("map").clientWidth),g=W>640?46:9,w=(W-g*3)/4,h=74,gy=W>640?78:66,H=h*4+gy*3+44,pos={};
+ G.forEach((row,j)=>row.forEach((k,i)=>pos[k]={x:i*(w+g),y:j*(h+gy)+2,j}));
+ const src=k=>isL(k)?V[k].at:k,io={};
+ const L=E.map((e,i)=>{const a=pos[src(e[0])],b=pos[e[1]],dir=b.j>a.j?"d":b.j<a.j?"u":"s";const l={e,i,a,b,dir,p:e[2]*r.x[e[0]]};
+  const pu=(k,side,o,end)=>((io[k+side]??=[]).push({l,o:o.x,end}));
+  pu(src(e[0]),dir=="u"?"t":"b",b,"x1");pu(e[1],dir=="d"?"t":"b",a,"x2");return l});
+ for(const k in io){const q=io[k].sort((m,n)=>m.o-n.o),n0=pos[k.slice(0,-1)];q.forEach((m,i)=>m.l[m.end]=n0.x+w*(i+1)/(q.length+1))}
+ let o="";
+ for(const l of L.sort((m,n)=>Math.abs(m.p)-Math.abs(n.p))){
+  const y1=l.dir=="u"?l.a.y:l.a.y+h,y2=l.dir=="d"?l.b.y:l.b.y+h,m=l.dir=="s"?34:(y2-y1)*.5,on=Math.abs(l.p)>.015&&!hid(),yy=y2+(l.dir=="d"?-7:7);
+  const d=l.dir=="s"?`M${l.x1} ${y1}C${l.x1} ${y1+m} ${l.x2} ${y2+m} ${l.x2} ${yy}`:`M${l.x1} ${y1}C${l.x1} ${y1+m} ${l.x2} ${y2-m} ${l.x2} ${yy}`;
+  if(!on){o+=`<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="1.5"/>`;continue}
+  const col=l.p>0?"#d9f2a6":"#ff8a76",sw=Math.min(9,2+Math.abs(l.p)*6),tie=l.e[1]==z.s||src(l.e[0])==z.s,s=l.dir=="d"?1:-1;
+  o+=`<g opacity="${tie?1:.55}">${l.e[4]?`<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="${sw+8}"/>`:""}<path d="${d}" fill="none" stroke="${col}" stroke-opacity=".45" stroke-width="${sw}"/><path class="fl" d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="0.1 13.9"/><path d="M${l.x2} ${y2}l-6 ${-9*s}h12z" fill="${col}"/></g>`}
+ for(const k in pos){const p=pos[k],cx=p.x+w/2,sel=z.s==k,top=p.j==0;let fill="#0b6153",ink="#fff",ls=[],lab;
+  if(top){ls=Object.values(V).map((q,i)=>[q,z.v[Object.keys(V)[i]]]).filter(q=>q[0].at==k).map(q=>q[0].sh+(q[1]>0?" ▲":q[1]<0?" ▼":" –"));lab=N[k][0]+", "+ls.join(", ");fill="#fff";ink="#00352d"}
+  else{const s=st(k,r);let t=s.t,c=s.k;if(hid()){const a=z.a[k];t=a?{up:"▲ up",dn:"▼ down",eq:"same"}[a]:"?";c=a||"eq"}
+   else if(z.g){t=(z.a[k]==s.k?"✓ ":"✗ ")+t}
+   if(c=="up"){fill="#d9f2a6";ink="#00352d"}if(c=="dn"){fill="#ff8a76";ink="#3a0b02"}
+   ls=[t];lab=N[k].join(" ")+": "+(hid()?t:s.l)}
+  const T=[...N[k],...ls],y0=p.y+h/2-(T.length-1)*9.5+5;
+  o+=`<g class="nd" id="n-${k}" data-n="${k}" tabindex="0" role="button" aria-label="${lab}"><rect x="${p.x+1}" y="${p.y}" width="${w-2}" height="${h}" rx="8" fill="${fill}" stroke="#fff" stroke-width="${sel&&!hid()?4:0}"/>${T.map((t,i)=>`<text x="${cx}" y="${y0+i*19}" fill="${ink}"${i>=N[k].length?' style="font-weight:400"':""}>${t}</text>`).join("")}</g>`}
+ $("map").innerHTML=`<svg height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Map of the financial system">${o}</svg>`;
+}
+function why(r){const k=z.s,nm=N[k].join(" ");
+ if(hid())return`<h3>Your guess first</h3><p>Tap each box to set it: up, down, then same. Work from the top row down. When you're ready, check.</p>`;
+ if(k in D){const s=st(k,r);return`<h3>${nm}: ${s.l.toLowerCase()}</h3><p>${D[k]}</p>`+(r.c[k].length?`<ul class="why">${r.c[k].map(({e,p})=>{const f=isL(e[0])?V[e[0]].n:N[e[0]].join(" "),u=r.x[e[0]]>0;return`<li><b class="${p>0?"up":"dn"}">${p>0?"▲ Pushed up":"▼ Pushed down"} by ${f.replace(/^The /,"the ").replace(/^[A-EG-Z]/,c=>c.toLowerCase()).replace("treasury","Treasury")} (${u?"rising":"falling"})</b>${e[3]}</li>`}).join("")}</ul>`:"<p>Nothing you've moved reaches this box.</p>")}
+ const out=E.filter(e=>isL(e[0])&&V[e[0]].at==k&&z.v[e[0]]);
+ return`<h3>${nm}</h3>`+(out.length?`<p>Pushes directly on:</p><ul class="why">${out.map(e=>{const p=e[2]*z.v[e[0]];return`<li><b class="${p>0?"up":"dn"}">${p>0?"▲":"▼"} ${N[e[1]].join(" ")}</b>${e[3]}</li>`}).join("")}</ul>`:"<p>Not moving right now. Use its lever above.</p>")}
+function curve(r){
+ if(hid())return`<h3>The yield curve</h3><p>Hidden until you check. Will it get steeper, flatter or upside down?</p>`;
+ const A=[3,3.2,4,4.5],B=[3+z.v.rate,3.2+r.x.short*.8,4+r.x.long*.9,4.5+r.x.long],W=Math.max(260,$("cur").clientWidth),H=210,X=i=>34+i*(W-72)/3,m=[...A,...B],lo=Math.min(...m)-.5,hi=Math.max(...m)+.6,Y=v=>H-34-(v-lo)/(hi-lo)*(H-54);
+ const ln=q=>q.map((v,i)=>(i?"L":"M")+X(i)+" "+Y(v)).join(""),s0=.8,s=B[2]-B[1],mv=m.length&&B.some((b,i)=>Math.abs(b-A[i])>.03);
+ const t=!mv?"The yield curve hasn't moved":s<-.02?"The yield curve is upside down":s<s0-.06?"The yield curve is flatter":s>s0+.06?"The yield curve is steeper":"The yield curve kept its slope";
+ const bp=r.x.long>.05?"Long bond prices fall.":r.x.long<-.05?"Long bond prices rise.":"Long bond prices barely move.";
+ return`<h3>${t}</h3><p>${s<-.02?"Short loans pay more than long ones, the classic recession warning. ":""}${bp}</p><svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t}"><style>#cur text{font:400 13px Inter,sans-serif;fill:#a9cbc3;text-anchor:middle}</style><path d="${ln(A)}" fill="none" stroke="#a9cbc3" stroke-width="2" stroke-dasharray="4 5"/><path d="${ln(B)}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>${B.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="#fff"/><text x="${X(i)}" y="${Y(v)-12}" style="fill:#fff;font-weight:600">${v.toFixed(1)}%</text><text x="${X(i)}" y="${H-8}">${["Overnight","2-year","10-year","30-year"][i]}</text>`).join("")}</svg><p class="key">Dashed is where it started. Rates are made up.</p>`}
+const Q={
+rate:v=>["The Fed and every bank with a wallet there","No one's pile changes at first. The Fed resets the price of money.","<b>None.</b> A rate change moves no pile by itself. It works by changing how much people borrow."],
+qe:v=>v>0?["The Fed, bond sellers and their banks","The Fed owns more bonds and owes more reserves. Banks' wallets grow, and so do sellers' accounts.","<b>Created.</b> The Fed makes new reserves to pay for the bonds."]:["The Fed, whoever takes on the bonds instead, and their banks","The Fed owns fewer bonds and owes fewer reserves. Banks' wallets shrink.","<b>Destroyed.</b> Dollars that come back to the Fed are cancelled."],
+bor:v=>v>0?["The Treasury, bond buyers and whoever the government pays","The Treasury owes more. Buyers swap dollars for bonds. Workers and suppliers have more dollars.","<b>Moved.</b> From bond buyers, through the Treasury, to the public."]:["The Treasury, bond buyers and whoever the government pays","The Treasury adds less debt. Buyers keep more dollars. The public receives fewer from the government.","<b>Moved,</b> but less of it passes through the Treasury."],
+fo:v=>v>0?["Foreign buyers and the people selling them bonds","Foreigners own more bonds and fewer dollars. Sellers own the dollars.","<b>Moved.</b> Existing dollars change hands."]:["Foreign sellers and whoever buys their bonds","Foreigners own fewer bonds and more dollars, which many then swap for their own currency.","<b>Moved.</b> Existing dollars change hands. None are destroyed."],
+inf:v=>["Everyone who lends, borrows or sets a price","No books change yet. What changes is the yield lenders ask for.","<b>None.</b> Beliefs move prices before any money moves."],
+mood:v=>["Investors on both sides of every trade","Shares and dollars swap owners. "+(v>0?"Existing shares get marked up.":"Existing shares get marked down."),"<b>Moved.</b> Every buyer has a seller, so no money goes 'into' stocks. The price moves instead."]};
+function four(r){
+ if(hid())return`<div><h3>Hidden until you check</h3><p>Try all four out loud first: who's involved, what changed on their books, was money created, destroyed or moved, and who feels it next?</p></div>`;
+ const on=Object.keys(V).filter(k=>z.v[k]);if(!on.length)return"<div><h3>Nothing is moving</h3><p>Move a lever to begin.</p></div>";
+ const li=i=>"<ul>"+on.map(k=>`<li><b>${V[k].n}:</b> ${Q[k](z.v[k])[i]}</li>`).join("")+(i==2&&Math.abs(r.x.lend)>.15?`<li><b>Then bank lending:</b> ${r.x.lend>0?"<b>Created.</b> More new loans mean more new deposits.":"<b>Less created.</b> Fewer new loans, while old ones keep being repaid."}</li>`:"")+"</ul>";
+ const s=k=>st(k,r).k,f=[],both=(k,u,d)=>{if(s(k)=="up")f.push(u);if(s(k)=="dn")f.push(d)};
+ both("long","Anyone holding long bonds loses first, because their price falls.","Anyone holding long bonds gains first, because their price rises.");
+ both("stock","Stock owners gain.","Stock owners lose.");
+ both("home","Homeowners gain. Buyers face higher prices.","Homeowners lose some value.");
+ both("lend","Borrowers find loans easier to get.","Borrowers find loans dearer and harder to get.");
+ both("usd","Exporters struggle, while importers and travelers gain.","Exporters gain, while importers and travelers pay more.");
+ both("spend","Later, jobs get easier to find.","Later, jobs get harder to find.");
+ both("price","Later, shoppers pay more.","Later, price rises cool off.");
+ both("bill","Taxpayers carry a bigger interest bill.","The government's interest bill eases.");
+ return`<div><h3>1. Who is involved?</h3>${li(0)}</div><div><h3>2. What changed on their books?</h3>${li(1)}</div><div><h3>3. Was money created, destroyed or moved?</h3>${li(2)}</div><div><h3>4. Who feels it next?</h3><ul>${f.map(t=>`<li>${t}</li>`).join("")||"<li>The pushes nearly cancel out.</li>"}</ul></div>`}
+function draw(){
+ const r=calc(z.v),f=document.activeElement?.id;
+ $("pre").innerHTML=P.map((p,i)=>`<button id="p${i}" data-p="${i}" aria-pressed="${Object.keys(zero).every(k=>(p[1][k]||0)==z.v[k])}">${p[0]}</button>`).join("");
+ for(const k in V){$("v-"+k).value=z.v[k];$("o-"+k).textContent=V[k].o[z.v[k]+2]}
+ const sc=z.done?order.filter(k=>z.a[k]==st(k,r).k).length:0;
+ $("act").innerHTML=`<button id="gs" aria-pressed="${z.g}">Guess first</button>${hid()?`<button id="ck" class="main">Check my guesses</button>`:""}<button id="rs">Reset levers</button>${z.done?`<strong>${sc} of ${order.length} right</strong>`:""}`;
+ map(r);$("why").innerHTML=why(r);$("cur").innerHTML=curve(r);$("q").innerHTML=four(r);
+ if(f&&$(f))$(f).focus({preventScroll:true});
+}
+$("lev").innerHTML=Object.entries(V).map(([k,q])=>`<div><label for="v-${k}">${q.n}</label><output id="o-${k}" for="v-${k}"></output><input type="range" id="v-${k}" min="-2" max="2" step="1"></div>`).join("");
+const fresh=()=>{z.done=false;z.a={}};
+$("lev").addEventListener("input",e=>{z.v[e.target.id.slice(2)]=+e.target.value;fresh();draw()});
+function tap(k){if(hid()&&k in D)z.a[k]={undefined:"up",up:"dn",dn:"eq",eq:"up"}[z.a[k]];else z.s=k;draw()}
+document.addEventListener("click",e=>{const n=e.target.closest(".nd"),b=e.target.closest("button");if(n)return tap(n.dataset.n);if(!b)return;
+ if(b.dataset.p){z.v={...zero,...P[b.dataset.p][1]};fresh()}else if(b.id=="gs"){z.g=!z.g;fresh()}else if(b.id=="ck")z.done=true;else if(b.id=="rs"){z.v={...zero};fresh()}draw()});
+$("map").addEventListener("keydown",e=>{const n=e.target.closest(".nd");if(n&&(e.key=="Enter"||e.key==" ")){e.preventDefault();tap(n.dataset.n)}});
+let lw=0;const ro=new ResizeObserver(()=>{const w=$("map").clientWidth;if(w!=lw){lw=w;draw()}});
+const start=d=>{if(d&&d.v&&d.s in N)z={...z,...d};draw();ro.observe($("map"))};
+window.claude?.hot?.snapshot?.(()=>z);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script><script>if('serviceWorker'in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body></html>
