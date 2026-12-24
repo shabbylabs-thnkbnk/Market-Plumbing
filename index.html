@@ -78,7 +78,7 @@ const N={fed:["The Fed"],tre:["Treasury"],wor:["Foreign","buyers"],inv:["Investo
 res:["Bank","reserves"],short:["Short","yields"],long:["Long","yields"],usd:["The","dollar"],
 lend:["Bank","lending"],stock:["Stocks"],home:["Home","prices"],gold:["Gold"],
 spend:["Spending","and jobs"],price:["Everyday","prices"],bill:["Interest","bill"],gap:["Wealth","gap"]};
-const D={res:"The money in banks' wallets at the Fed.",short:"What the government pays to borrow for up to about two years.",long:"What it pays to borrow for ten years or more. Bond prices move the opposite way.",usd:"The dollar's value against other currencies.",lend:"New loans, which create new deposits.",stock:"What a share of future profits is worth today.",home:"Driven mostly by mortgage rates and access to loans.",gold:"Pays no interest, so it competes with yields.",spend:"What people, firms and the government buy.",price:"What groceries, rent and services cost.",bill:"What the government pays on its debt.",gap:"Owners pulling away from earners."};
+const D={res:"The money in banks' wallets at the Fed.",short:"What the government pays to borrow for up to about two years.",long:"What it pays to borrow for ten years or more. Bond prices move the opposite way.",usd:"The dollar's value against other currencies.",lend:"New loans, which create new deposits.",stock:"What a share of future profits is worth today.",home:"Driven mostly by mortgage rates and access to loans.",gold:"Gold earns no interest, so two forces fight over it. Inflation pulls it UP — it holds value as dollars lose theirs (the inflation hedge). Higher real yields pull it DOWN — a bond paying more makes holding yield-free gold costly (opportunity cost). Tiebreaker = the real yield (nominal yield − inflation): positive, the bond beats inflation → gold down; negative, inflation beats the bond → gold up.",spend:"What people, firms and the government buy.",price:"What groceries, rent and services cost.",bill:"What the government pays on its debt.",gap:"Owners pulling away from earners."};
 const order=["res","short","long","usd","lend","home","spend","stock","gold","price","bill","gap"];
 const E=[
 ["rate","short",1,"Short yields sit right on top of the overnight rate."],
@@ -93,7 +93,7 @@ const E=[
 ["inf","short",.15,"People start to expect a higher overnight rate."],
 ["inf","long",.6,"Lenders want a higher yield to make up for dollars that will buy less."],
 ["inf","usd",-.2,"A currency losing buying power is less attractive to hold."],
-["inf","gold",.4,"Some people use gold to protect buying power."],
+["inf","gold",.4,"The inflation hedge: gold holds its value as dollars lose theirs, so inflation pulls it up."],
 ["inf","price",.3,"Firms and workers who expect higher prices ask for more."],
 ["mood","long",.3,"Fear sends people into safe bonds, which lowers yields. Confidence pulls them back out."],
 ["mood","usd",-.2,"In a scare, the world tends to run to dollars."],
@@ -109,7 +109,7 @@ const E=[
 ["long","lend",-.2,"Long loans get dearer, so fewer people want them."],
 ["long","stock",-.5,"Future profits are worth less today when safe bonds pay more. Growth stocks feel it most."],
 ["long","home",-.6,"Mortgage rates follow long yields."],
-["long","gold",-.3,"Gold pays nothing, so higher yields make it costlier to hold."],
+["long","gold",-.3,"Opportunity cost: a higher yield is real income you give up by holding gold, which pays nothing — so it pulls gold down."],
 ["long","bill",.4,"New long-term debt is sold at the new yield."],
 ["usd","gold",-.4,"Gold is priced in dollars, so a stronger dollar usually weighs on it."],
 ["usd","price",-.25,"A stronger dollar makes imports cheaper."],
